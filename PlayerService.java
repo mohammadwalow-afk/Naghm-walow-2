@@ -227,6 +227,12 @@ public class PlayerService extends Service implements Voice.Sink {
 
     final AudioManager.OnAudioFocusChangeListener focus = new AudioManager.OnAudioFocusChangeListener() {
         public void onAudioFocusChange(int f) {
+            // أثناء الاستماع (وضع القيادة أو المايك) لا نتوقف ولا نخفض الصوت بسبب مستمعنا نفسه
+            if (f != AudioManager.AUDIOFOCUS_GAIN && voice != null && (listening || voice.isDrive())) {
+                duck = 1f; applyVol();
+                if (want && mp != null && prepared && !isPlaying()) { try { mp.start(); } catch (Throwable t) { } refresh(); }
+                return;
+            }
             if (f == AudioManager.AUDIOFOCUS_LOSS) { pause(); }
             else if (f == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT || f == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
                 // المايك الخاص بنا قد يطلب التركيز، فلا نتوقف بسببه بل نخفض الصوت قليلا

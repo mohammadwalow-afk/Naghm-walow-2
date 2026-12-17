@@ -29,8 +29,21 @@ public class Voice implements RecognitionListener {
     final Handler h = new Handler();
     SpeechRecognizer sr;
     boolean onDevice = true;   // نحاول الجهاز أولا
-    boolean drive, wake = true, once, busy;
+    boolean drive, wake = true, once, busy, muted;
     int failures;
+
+    /** يكتم صوت «فتح المايك» أثناء الاستماع (إشعارات/نظام فقط، الموسيقى لا تُكتم). */
+    void refreshMute() {
+        boolean want = drive || once;
+        if (want == muted) return;
+        muted = want;
+        android.media.AudioManager am = (android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+        int[] streams = {android.media.AudioManager.STREAM_NOTIFICATION, android.media.AudioManager.STREAM_SYSTEM};
+        for (int s : streams) {
+            try { am.adjustStreamVolume(s, want ? android.media.AudioManager.ADJUST_MUTE : android.media.AudioManager.ADJUST_UNMUTE, 0); }
+            catch (Throwable t) { }
+        }
+    }
 
     public Voice(Context c, Sink s) { ctx = c; sink = s; }
 
@@ -86,6 +99,7 @@ public class Voice implements RecognitionListener {
 
     public void listenOnce() {
         once = true;
+        refreshMute();
         sink.onListening(true);
         sink.onStatus("🎙 تكلم الآن…");
         if (busy) { destroy(); }
@@ -95,6 +109,7 @@ public class Voice implements RecognitionListener {
     public void startDrive(boolean needWake) {
         wake = needWake;
         drive = true;
+        refreshMute();
         sink.onListening(true);
         sink.onStatus("🎙 وضع القيادة يعمل" + (wake ? " — قل: نغم ثم الأمر" : ""));
         if (!busy) begin();
@@ -104,11 +119,12 @@ public class Voice implements RecognitionListener {
 
     public void stopDrive() {
         drive = false;
+        refreshMute();
         if (!once) { h.removeCallbacks(restart); destroy(); sink.onListening(false); }
         sink.onStatus("وضع القيادة متوقف");
     }
 
-    public void shutdown() { drive = false; once = false; h.removeCallbacks(restart); destroy(); }
+    public void shutdown() { drive = false; once = false; refreshMute(); h.removeCallbacks(restart); destroy(); }
 
     void next(long delay) {
         busy = false;
@@ -134,6 +150,7 @@ public class Voice implements RecognitionListener {
                 boolean ok = false;
                 for (String t : r) { if (sink.onRequest(t)) { ok = true; break; } }
                 if (!ok) sink.onStatus("لم أفهم: «" + r.get(0) + "»");
+                refreshMute();
                 if (!drive) sink.onListening(false);
             } else if (drive) {
                 boolean ok = false;
@@ -155,12 +172,13 @@ public class Voice implements RecognitionListener {
             return;
         }
         if (e == 9) {
-            drive = false; once = false; sink.onListening(false);
+            drive = false; once = false; refreshMute(); sink.onListening(false);
             sink.onStatus("⚠ أعطِ التطبيق إذن المايك من إعدادات الهاتف");
             return;
         }
         if (once) {
             once = false;
+            refreshMute();
             sink.onStatus(e == 7 || e == 6 ? "لم أسمع شيئا" : "تعذر الاستماع (" + e + ")");
             if (!drive) sink.onListening(false);
         }

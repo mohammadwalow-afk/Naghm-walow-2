@@ -168,7 +168,7 @@ public class MainActivity extends Activity implements PlayerService.Ui {
         setContentView(root);
         animateBg();
 
-        TextView name = tv("🎵 نغم والو  v3", 22, Color.WHITE, true);
+        TextView name = tv("🎵 نغم والو  v5", 22, Color.WHITE, true);
         name.setGravity(Gravity.CENTER);
         root.addView(name);
 
