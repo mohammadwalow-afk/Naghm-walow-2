@@ -168,7 +168,7 @@ public class MainActivity extends Activity implements PlayerService.Ui {
         setContentView(root);
         animateBg();
 
-        TextView name = tv("🎵 نغم والو  v2", 22, Color.WHITE, true);
+        TextView name = tv("🎵 نغم والو  v3", 22, Color.WHITE, true);
         name.setGravity(Gravity.CENTER);
         root.addView(name);
 
@@ -354,7 +354,7 @@ public class MainActivity extends Activity implements PlayerService.Ui {
                 int[] c = new int[3];
                 for (int k = 0; k < 3; k++) c[k] = (Integer) ev.evaluate(f, A[k], B2[k]);
                 bg.setColors(c);
-                disc.accent = c[2];
+                if (disc != null) { disc.accent = c[2]; disc.invalidate(); }
             }
         });
         a.start();
