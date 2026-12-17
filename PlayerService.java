@@ -45,7 +45,7 @@ public class PlayerService extends Service implements Voice.Sink {
     public String status = "";
     public boolean listening;
     long sleepAt;
-    boolean ok;
+    boolean ok, micFg;
 
     @Override public IBinder onBind(Intent i) { return binder; }
 
@@ -65,7 +65,7 @@ public class PlayerService extends Service implements Voice.Sink {
         });
         ms.setActive(true);
         voice = new Voice(this, this);
-        startForeground(7, notif());
+        fg();
         scan();
     }
 
@@ -325,7 +325,27 @@ public class PlayerService extends Service implements Voice.Sink {
 
     public void onStatus(String s) { say(s); }
 
-    public void onListening(boolean on) { listening = on; if (!on) { duck = 1f; applyVol(); } changed(); }
+    public void onListening(boolean on) {
+        listening = on;
+        if (!on) { duck = 1f; applyVol(); }
+        micFg = on || voice.isDrive();
+        fg();
+        changed();
+    }
+
+    /** يبدأ/يحدّث الخدمة الأمامية. نوع المايك لا يُضاف إلا بعد منح إذن المايك فعلا. */
+    void fg() {
+        Notification n = notif();
+        if (Build.VERSION.SDK_INT >= 29) {
+            int type = 2; // mediaPlayback
+            if (micFg && checkSelfPermission("android.permission.RECORD_AUDIO") == android.content.pm.PackageManager.PERMISSION_GRANTED) type |= 128;
+            try {
+                Service.class.getMethod("startForeground", int.class, Notification.class, int.class).invoke(this, 7, n, type);
+                return;
+            } catch (Throwable t) { }
+        }
+        try { startForeground(7, n); } catch (Throwable t) { say("تعذر بدء الخدمة: " + t); }
+    }
 
     void say(String s) { status = s; if (ui != null) ui.onMsg(s); }
     void changed() { if (ui != null) ui.onChange(); }

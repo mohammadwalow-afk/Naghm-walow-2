@@ -56,8 +56,30 @@ public class MainActivity extends Activity implements PlayerService.Ui {
         super.onCreate(b);
         dp = getResources().getDisplayMetrics().density;
         setTitle("نغم والو");
-        buildUi();
-        askPermissions();
+        try { buildUi(); } catch (Throwable e) { showErr(e); return; }
+        showSavedCrash();
+        try { askPermissions(); } catch (Throwable e) { status.setText("خطأ: " + e); }
+    }
+
+    void showErr(Throwable e) {
+        java.io.StringWriter w = new java.io.StringWriter();
+        e.printStackTrace(new java.io.PrintWriter(w));
+        ScrollView sv = new ScrollView(this);
+        TextView t = new TextView(this);
+        t.setText("حدث خطأ أثناء فتح الواجهة. صوّر هذه الشاشة وأرسلها:\n\n" + w);
+        t.setTextSize(11); t.setPadding(dp(12), dp(40), dp(12), dp(12)); t.setTextIsSelectable(true);
+        sv.addView(t);
+        setContentView(sv);
+    }
+
+    void showSavedCrash() {
+        final android.content.SharedPreferences sp = getSharedPreferences("crash", 0);
+        String c = sp.getString("t", null);
+        if (c == null) return;
+        sp.edit().remove("t").commit();
+        if (c.length() > 1500) c = c.substring(0, 1500);
+        new AlertDialog.Builder(this).setTitle("سبب آخر انهيار — صوّره وأرسله").setMessage(c)
+                .setPositiveButton("حسنا", null).show();
     }
 
     /* ===== الأذونات ===== */
@@ -75,9 +97,11 @@ public class MainActivity extends Activity implements PlayerService.Ui {
     boolean has(String p) { return Build.VERSION.SDK_INT < 23 || checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
 
     void startAll() {
-        Intent i = new Intent(this, PlayerService.class);
-        Compat.startService(this, i);
-        bindService(i, conn, BIND_AUTO_CREATE);
+        try {
+            Intent i = new Intent(this, PlayerService.class);
+            Compat.startService(this, i);
+            bindService(i, conn, BIND_AUTO_CREATE);
+        } catch (Throwable e) { status.setText("تعذر بدء الخدمة: " + e); }
     }
 
     final ServiceConnection conn = new ServiceConnection() {
