@@ -9,7 +9,7 @@ JAR=$(ls -d $SDK/platforms/android-* | sort -V | tail -1)/android.jar
 echo "build-tools: $BT"; echo "jar: $JAR"
 rm -rf work res && mkdir -p work/gen work/classes res/drawable && cp icon.png res/drawable/
 $BT/aapt2 compile --dir res -o work/res.zip
-$BT/aapt2 link -o work/u.apk -I $JAR --manifest AndroidManifest.xml --min-sdk-version 23 --target-sdk-version $T --version-code 1 --version-name 1.0 --java work/gen work/res.zip
+$BT/aapt2 link -o work/u.apk -I $JAR --manifest AndroidManifest.xml --min-sdk-version 23 --target-sdk-version $T --version-code 2 --version-name 2.0 --java work/gen work/res.zip
 javac -encoding utf-8 -source 8 -target 8 -bootclasspath $JAR -d work/classes *.java $(find work/gen -name R.java)
 $BT/d8 --release --min-api 23 --lib $JAR --output work $(find work/classes -name '*.class')
 (cd work && zip -q u.apk classes.dex)

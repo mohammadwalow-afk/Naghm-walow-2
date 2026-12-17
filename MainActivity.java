@@ -57,8 +57,9 @@ public class MainActivity extends Activity implements PlayerService.Ui {
         dp = getResources().getDisplayMetrics().density;
         setTitle("نغم والو");
         try { buildUi(); } catch (Throwable e) { showErr(e); return; }
-        showSavedCrash();
-        try { askPermissions(); } catch (Throwable e) { status.setText("خطأ: " + e); }
+        if (!showSavedCrash()) {
+            try { askPermissions(); } catch (Throwable e) { status.setText("خطأ: " + e); }
+        }
     }
 
     void showErr(Throwable e) {
@@ -72,14 +73,21 @@ public class MainActivity extends Activity implements PlayerService.Ui {
         setContentView(sv);
     }
 
-    void showSavedCrash() {
+    /** يعرض سبب آخر انهيار، ولا يشغّل الخدمة إلا بعد أن تضغط «متابعة». */
+    boolean showSavedCrash() {
         final android.content.SharedPreferences sp = getSharedPreferences("crash", 0);
         String c = sp.getString("t", null);
-        if (c == null) return;
+        if (c == null) return false;
         sp.edit().remove("t").commit();
-        if (c.length() > 1500) c = c.substring(0, 1500);
+        if (c.length() > 1800) c = c.substring(0, 1800);
         new AlertDialog.Builder(this).setTitle("سبب آخر انهيار — صوّره وأرسله").setMessage(c)
-                .setPositiveButton("حسنا", null).show();
+                .setCancelable(false)
+                .setPositiveButton("متابعة", new android.content.DialogInterface.OnClickListener() {
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        try { askPermissions(); } catch (Throwable e) { status.setText("خطأ: " + e); }
+                    }
+                }).show();
+        return true;
     }
 
     /* ===== الأذونات ===== */
@@ -160,7 +168,7 @@ public class MainActivity extends Activity implements PlayerService.Ui {
         setContentView(root);
         animateBg();
 
-        TextView name = tv("🎵 نغم والو", 22, Color.WHITE, true);
+        TextView name = tv("🎵 نغم والو  v2", 22, Color.WHITE, true);
         name.setGravity(Gravity.CENTER);
         root.addView(name);
 
